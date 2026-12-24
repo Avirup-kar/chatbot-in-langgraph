@@ -1,6 +1,10 @@
 import streamlit as st
+from langgraph_backend import chatbot
+from langchain_core.messages import HumanMessage
 import time
 
+# st.session_state -> dict -> 
+CONFIG = {'configurable': {'thread_id': 'thread-1'}}
 
 if 'message_history' not in st.session_state:
     st.session_state['message_history'] = []
@@ -17,7 +21,7 @@ if user_input:
     st.session_state['message_history'].append({'role': 'user', 'content': user_input})
     with st.chat_message('user'):
        st.text(user_input)
-    time.sleep(1)
+       
     # first add the message to message_history
     st.session_state['message_history'].append({'role': 'assistant', 'content': user_input})
     with st.chat_message('assistant'):
