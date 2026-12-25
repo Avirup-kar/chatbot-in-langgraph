@@ -28,4 +28,3 @@ graph.add_edge("chat_node", END)
 
 chatbot = graph.compile(checkpointer=checkpointer)
 
-CONFIG = {'configurable': {'thread_id': 'thread-1'}}
