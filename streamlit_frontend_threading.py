@@ -49,6 +49,9 @@ if user_input:
        st.text(user_input)
        
     
+    # st.session_state -> dict -> 
+    CONFIG = {'configurable': {'thread_id': st.session_state['thread_id']}}   
+    
     # first add the message to message_history
     with st.chat_message('assistant'):
        ai_message = st.write_stream(
