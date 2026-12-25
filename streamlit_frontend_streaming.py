@@ -27,7 +27,7 @@ if user_input:
     # st.session_state['message_history'].append({'role': 'assistant', 'content': ai_message})
     with st.chat_message('assistant'):
         st.write_stream(
-            chatbot.stream(
+            message_chunk.content for message_chunk, metadata in chatbot.stream(
                 {"messages": [HumanMessage(content="What is the recipe to make pasta")]},
                 config=CONFIG,
                 stream_mode="messages"
