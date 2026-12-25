@@ -26,5 +26,5 @@ if user_input:
     ai_message = response['messages'][-1].content   
     # first add the message to message_history
     st.session_state['message_history'].append({'role': 'assistant', 'content': ai_message})
-    with st.chat_message('ai'):
-       st.text(ai_message)
+    with st.chat_message('assistant'):
+        st.markdown(ai_message)
