@@ -2,6 +2,13 @@ import streamlit as st
 from langgraph_backend import chatbot
 from langchain_core.messages import HumanMessage
 import time
+import uuid
+
+# **************************************** utility functions *************************
+
+def generate_thread_id():
+    thread_id = uuid.uuid4()
+    return thread_id
 
 # st.session_state -> dict -> 
 CONFIG = {'configurable': {'thread_id': 'thread-1'}}
@@ -17,6 +24,9 @@ if 'message_history' not in st.session_state:
 
 st.sidebar.title('LangGraph Chatbot')
 
+st.sidebar.button('New Chat')
+
+st.sidebar.header('My Conversations')
     
     
     
