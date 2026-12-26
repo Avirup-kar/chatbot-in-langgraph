@@ -15,6 +15,7 @@ def reset_chat():
     st.session_state['thread_id'] = thread_id
     add_thread(st.session_state['thread_id'])
     st.session_state['message_history'] = []
+    st.rerun()
     
 def add_thread(thread_id):
     if thread_id not in st.session_state['chat_threads']:
@@ -50,10 +51,38 @@ if st.sidebar.button('New Chat'):
 
 st.sidebar.header('My Conversations')
 
+st.markdown("""
+    <style>
+    /* Only conversation buttons */
+    div[class*="st-key-thread_"] {
+        width: 100% !important;
+    }
+
+    div[class*="st-key-thread_"] button {
+        width: 100% !important;
+        min-width: 100% !important;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+   
 for thread_id in st.session_state['chat_threads'][::-1]:
-   if st.sidebar.button(str(thread_id)):
+   messages = load_conversation(thread_id)
+   
+   # Get the first user query
+   title = "New Conversation"
+
+   
+   for msg in messages:
+      if isinstance(msg, HumanMessage):
+        title = msg.content
+        break
+
+   # Limit title length
+   title = title[:30] + "..." if len(title) > 30 else title
+   
+   
+   if st.sidebar.button(title, key=f"thread_{thread_id}"):
        st.session_state['thread_id'] = thread_id
-       messages = load_conversation(thread_id)
     
        temp_messages = []
 
@@ -84,7 +113,7 @@ if user_input:
        
     
     # st.session_state -> dict -> 
-    CONFIG = {'configurable': {'thread_id': st.session_state['thread_id']}}   
+    CONFIG = {'configurable': {'thread_id': st.session_state['thread_id']}} 
     
     # first add the message to message_history
     with st.chat_message('assistant'):
@@ -96,3 +125,4 @@ if user_input:
             )
         )
     st.session_state['message_history'].append({'role': 'assistant', 'content': ai_message})
+    st.rerun()   
