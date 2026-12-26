@@ -8,3 +8,5 @@ myenv/
 
 # Python cache
 __pycache__/
+
+chatbot.db
