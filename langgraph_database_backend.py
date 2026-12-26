@@ -31,3 +31,13 @@ graph.add_edge("chat_node", END)
 
 chatbot = graph.compile(checkpointer=checkpointer)
 
+
+# test
+# CONFIG = {'configurable': {'thread_id': 'thread-1'}}
+
+# response = chatbot.invoke(
+#     {'messages': [HumanMessage(content='what is my name?')]},
+#     config= CONFIG
+# )
+
+# print(response)
