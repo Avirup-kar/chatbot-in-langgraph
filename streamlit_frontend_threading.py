@@ -39,6 +39,7 @@ if 'chat_threads' not in st.session_state:
     
 add_thread(st.session_state['thread_id'])    
 
+
     
 #******************** Sidebar UI *********************
 
@@ -50,7 +51,9 @@ if st.sidebar.button('New Chat'):
 st.sidebar.header('My Conversations')
 
 for thread_id in st.session_state['chat_threads']:
-    st.sidebar.button(str(thread_id))
+   if st.sidebar.button(str(thread_id)):
+       st.session_state('thread_id') = thread_id
+       messages = load_conversation(thread_id)
     
     
     
