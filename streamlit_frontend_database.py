@@ -106,7 +106,7 @@ for message in st.session_state['message_history']:
 user_input = st.chat_input('Type here')
 
 if user_input:
-    # first add the message to message_history
+    # first add the message to message_history session
     st.session_state['message_history'].append({'role': 'user', 'content': user_input})
     with st.chat_message('user'):
        st.text(user_input)
@@ -115,7 +115,7 @@ if user_input:
     # st.session_state -> dict -> 
     CONFIG = {'configurable': {'thread_id': st.session_state['thread_id']}} 
     
-    # first add the message to message_history
+    # first add the message to message_history session
     with st.chat_message('assistant'):
        ai_message = st.write_stream(
             message_chunk.content for message_chunk, metadata in chatbot.stream(
