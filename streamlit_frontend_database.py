@@ -113,7 +113,14 @@ if user_input:
        
     
     # st.session_state -> dict -> 
-    CONFIG = {'configurable': {'thread_id': st.session_state['thread_id']}} 
+    # CONFIG = {'configurable': {'thread_id': st.session_state['thread_id']}} 
+    
+    CONFIG = {
+        "configurable": {"thread_id": st.session_state["thread_id"]},
+        "metadata": {
+            "thread_id": st.session_state["thread_id"]
+        },
+    }
     
     # first add the message to message_history session
     with st.chat_message('assistant'):
