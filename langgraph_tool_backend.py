@@ -21,7 +21,6 @@ llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0)
 # -------------------
 # 2. Tools
 # -------------------
-# Tools
 search_tool = DuckDuckGoSearchRun(region="us-en")
 
 @tool
