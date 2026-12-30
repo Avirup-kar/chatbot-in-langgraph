@@ -6,6 +6,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
 from langchain_community.tools import DuckDuckGoSearchRun
+from langchain_tavily import TavilySearch
 from langchain_core.tools import tool
 from dotenv import load_dotenv
 import sqlite3
@@ -21,7 +22,10 @@ llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0)
 # -------------------
 # 2. Tools
 # -------------------
-search_tool = DuckDuckGoSearchRun(region="us-en")
+search_tool = TavilySearch(
+    max_results=5,
+    search_depth="basic"
+)
 
 @tool
 def calculator(first_num: float, second_num: float, operation: str) -> dict:
