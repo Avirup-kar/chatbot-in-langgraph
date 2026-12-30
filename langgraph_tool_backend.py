@@ -58,9 +58,6 @@ def get_stock_price(symbol: str) -> dict:
     r = requests.get(url)
     return r.json()
 
-class ChatState(TypedDict):
-    messages: Annotated[list[BaseMessage], add_messages]
-
 
 tools = [search_tool, get_stock_price, calculator]
 llm_with_tools = llm.bind_tools(tools)
@@ -83,18 +80,33 @@ def chat_node(state: ChatState):
 tool_node = ToolNode(tools)
 
 
+# -------------------
+# 5. Checkpointer
+# -------------------
 coss = sqlite3.connect(database='chatbot.db', check_same_thread=False)
-
 # Checkpointer
 checkpointer = SqliteSaver(conn=coss)
 
+# -------------------
+# 6. Graph
+# -------------------
 graph = StateGraph(ChatState)
+
+#Nodes
 graph.add_node("chat_node", chat_node)
+graph.add_node("tools", tool_node)
+
+#Edges
 graph.add_edge(START, "chat_node")
-graph.add_edge("chat_node", END)
+# If the LLM asked for a tool, go to ToolNode; else finish
+graph.add_conditional_edges("chat_node", tools_condition)
+graph.add_edge("tools", "chat_node") 
 
-chatbot = graph.compile(checkpointer=checkpointer)
+chatbot = graph.compile()
 
+# -------------------
+# 7. Helper
+# -------------------
 def retrieve_all_threads():
     all_threads = set()
     for checkpoint in checkpointer.list(None):
