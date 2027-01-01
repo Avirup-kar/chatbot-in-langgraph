@@ -1,4 +1,3 @@
-
 import streamlit as st
 from langgraph_tool_backend import (
     chatbot,
@@ -183,7 +182,7 @@ for message in messages:
                 with st.chat_message("assistant"):
 
                     with st.status(
-                        f"🔧 Using `{tool_name}`"
+                        f"🔧 Using {tool_name}"
                         if not is_completed
                         else "✅ Tool finished",
 
@@ -286,14 +285,14 @@ if user_input:
                         if status_holder["box"] is None:
 
                             status_holder["box"] = st.status(
-                                f"🔧 Using `{tool_name}` ...",
+                                f"🔧 Using {tool_name} ...",
                                 expanded=True
                             )
 
                         else:
 
                             status_holder["box"].update(
-                                label=f"🔧 Using `{tool_name}` ...",
+                                label=f"🔧 Using {tool_name} ...",
                                 state="running",
                                 expanded=True
                             )
@@ -314,7 +313,7 @@ if user_input:
                     if status_holder["box"] is None:
 
                         status_holder["box"] = st.status(
-                            f"🔧 Using `{tool_name}` ...",
+                            f"🔧 Using {tool_name} ...",
                             expanded=True
                         )
 
@@ -323,7 +322,7 @@ if user_input:
                 # Stream assistant text only
                 # -------------------------
 
-                if getattr(message_chunk, "type", None) == "AI":
+                if isinstance(message_chunk, AIMessage):
 
                     content = message_chunk.content
 
