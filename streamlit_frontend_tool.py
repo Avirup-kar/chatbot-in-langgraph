@@ -1,58 +1,98 @@
+
 import streamlit as st
-from langgraph_tool_backend import chatbot, retrieve_all_threads
-from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
+from langgraph_tool_backend import (
+    chatbot,
+    retrieve_all_threads,
+    load_conversation
+)
+
+from langchain_core.messages import (
+    HumanMessage,
+    AIMessage,
+    ToolMessage
+)
+
 import uuid
 
-# **************************************** utility functions *************************
+
+# ****************************************
+# 1. Utility Functions
+# ****************************************
 
 def generate_thread_id():
-    thread_id = uuid.uuid4()
-    return thread_id
+    return str(uuid.uuid4())
+
+
+def add_thread(thread_id):
+
+    if thread_id not in st.session_state["chat_threads"]:
+        st.session_state["chat_threads"].append(thread_id)
+
 
 def reset_chat():
+
     thread_id = generate_thread_id()
-    st.session_state['thread_id'] = thread_id
-    add_thread(st.session_state['thread_id'])
-    st.session_state['message_history'] = []
+
+    st.session_state["thread_id"] = thread_id
+
+    add_thread(thread_id)
+
+    st.session_state["message_history"] = []
+
     st.rerun()
-    
-def add_thread(thread_id):
-    if thread_id not in st.session_state['chat_threads']:
-        st.session_state['chat_threads'].append(thread_id)   
-        
-def load_conversation(thread_id):
-    state = chatbot.get_state(config={'configurable': {'thread_id': thread_id}})
-    # Check if messages key exists in state values, return empty list if not
-    return state.values.get('messages', [])         
 
 
-#******************** Session Setup *********************
+def get_thread_title(thread_id):
 
-if 'message_history' not in st.session_state:
-    st.session_state['message_history'] = []
-    
-if 'thread_id' not in st.session_state:
-    st.session_state['thread_id'] = generate_thread_id()   
-    
-if 'chat_threads' not in st.session_state:
-    st.session_state['chat_threads'] = retrieve_all_threads()    
-    
-add_thread(st.session_state['thread_id'])    
+    messages = load_conversation(thread_id)
+
+    title = "New Conversation"
+
+    for message in messages:
+
+        if isinstance(message, HumanMessage):
+            title = message.content
+            break
+
+    if len(title) > 30:
+        title = title[:30] + "..."
+
+    return title
 
 
-    
-#******************** Sidebar UI *********************
+# ****************************************
+# 2. Session Setup
+# ****************************************
 
-st.sidebar.title('LangGraph Chatbot')
+if "message_history" not in st.session_state:
+    st.session_state["message_history"] = []
 
-if st.sidebar.button('New Chat'):
-   reset_chat()
+if "thread_id" not in st.session_state:
+    st.session_state["thread_id"] = generate_thread_id()
 
-st.sidebar.header('My Conversations')
+if "chat_threads" not in st.session_state:
+    st.session_state["chat_threads"] = retrieve_all_threads()
 
-st.markdown("""
+add_thread(st.session_state["thread_id"])
+
+
+# ****************************************
+# 3. Sidebar UI
+# ****************************************
+
+st.sidebar.title("LangGraph Chatbot")
+
+if st.sidebar.button("➕ New Chat", use_container_width=True):
+    reset_chat()
+
+st.sidebar.header("My Conversations")
+
+
+# Conversation button styling
+st.markdown(
+    """
     <style>
-    /* Only conversation buttons */
+
     div[class*="st-key-thread_"] {
         width: 100% !important;
     }
@@ -61,103 +101,257 @@ st.markdown("""
         width: 100% !important;
         min-width: 100% !important;
     }
+
     </style>
-    """, unsafe_allow_html=True)
-   
-for thread_id in st.session_state['chat_threads'][::-1]:
-   messages = load_conversation(thread_id)
-   
-   # Get the first user query
-   title = "New Conversation"
+    """,
+    unsafe_allow_html=True
+)
 
-   
-   for msg in messages:
-      if isinstance(msg, HumanMessage):
-        title = msg.content
-        break
 
-   # Limit title length
-   title = title[:30] + "..." if len(title) > 30 else title
-   
-   
-   if st.sidebar.button(title, key=f"thread_{thread_id}"):
-       st.session_state['thread_id'] = thread_id
-    
-       temp_messages = []
+# Display conversations
+for thread_id in st.session_state["chat_threads"][::-1]:
 
-       for msg in messages:
-            if isinstance(msg, HumanMessage):
-                role='user'
-            else:
-                role='assistant'
-            temp_messages.append({'role': role, 'content': msg.content})  
-                  
-       st.session_state['message_history'] = temp_messages
-    
-    
-#******************** Main UI *********************
+    title = get_thread_title(thread_id)
 
-# loading the conversation history
-for message in st.session_state['message_history']:
-    with st.chat_message(message['role']):
-        st.markdown(message['content'])
+    if st.sidebar.button(
+        title,
+        key=f"thread_{thread_id}",
+        use_container_width=True
+    ):
 
-user_input = st.chat_input('Type here')
+        st.session_state["thread_id"] = thread_id
+
+        st.session_state["message_history"] = load_conversation(
+            thread_id
+        )
+
+        st.rerun()
+
+
+# ****************************************
+# 4. Load Current Conversation
+# ****************************************
+
+st.session_state["message_history"] = load_conversation(
+    st.session_state["thread_id"]
+)
+
+
+# ****************************************
+# 5. Render Conversation History
+# ****************************************
+
+messages = st.session_state["message_history"]
+
+
+# Collect completed tool call IDs
+completed_tool_ids = {
+    message.tool_call_id
+    for message in messages
+    if isinstance(message, ToolMessage)
+}
+
+
+for message in messages:
+
+    # -------------------------
+    # User Message
+    # -------------------------
+
+    if isinstance(message, HumanMessage):
+
+        with st.chat_message("user"):
+            st.markdown(message.content)
+
+
+    # -------------------------
+    # Assistant Message
+    # -------------------------
+
+    elif isinstance(message, AIMessage):
+
+        # Reconstruct previous tool calls
+        if message.tool_calls:
+
+            for tool_call in message.tool_calls:
+
+                tool_name = tool_call["name"]
+                tool_id = tool_call["id"]
+
+                is_completed = tool_id in completed_tool_ids
+
+                with st.chat_message("assistant"):
+
+                    with st.status(
+                        f"🔧 Using `{tool_name}`"
+                        if not is_completed
+                        else "✅ Tool finished",
+
+                        state="complete" if is_completed else "running",
+
+                        expanded=False
+                    ):
+
+                        if is_completed:
+                            st.write("Tool execution completed.")
+
+
+        # Display assistant response only
+        if message.content:
+
+            with st.chat_message("assistant"):
+                st.markdown(message.content)
+
+
+    # -------------------------
+    # Tool Message
+    # -------------------------
+
+    elif isinstance(message, ToolMessage):
+
+        # Don't display raw tool output / JSON.
+        pass
+
+
+# ****************************************
+# 6. Chat Input
+# ****************************************
+
+user_input = st.chat_input("Type here")
+
 
 if user_input:
-    # first add the message to message_history session
-    st.session_state['message_history'].append({'role': 'user', 'content': user_input})
-    with st.chat_message('user'):
-       st.text(user_input)
-    
-    # st.session_state -> dict -> 
-    # CONFIG = {'configurable': {'thread_id': st.session_state['thread_id']}} 
-    
+
+    # Display user message
+    with st.chat_message("user"):
+        st.markdown(user_input)
+
+
+    # LangGraph configuration
     CONFIG = {
-        "configurable": {"thread_id": st.session_state["thread_id"]},
-        "metadata": {
+        "configurable": {
             "thread_id": st.session_state["thread_id"]
         },
+        "metadata": {
+            "thread_id": st.session_state["thread_id"]
+        }
     }
-    
-    # Assistant streaming block
+
+
+    # ****************************************
+    # 7. Assistant Streaming + Tool Status
+    # ****************************************
+
     with st.chat_message("assistant"):
-        # Use a mutable holder so the generator can set/modify it
-        status_holder = {"box": None}
+
+        status_holder = {
+            "box": None,
+            "tool_name": None
+        }
+
 
         def ai_only_stream():
+
             for message_chunk, metadata in chatbot.stream(
-                {"messages": [HumanMessage(content=user_input)]},
+
+                {
+                    "messages": [
+                        HumanMessage(content=user_input)
+                    ]
+                },
+
                 config=CONFIG,
-                stream_mode="messages",
+
+                stream_mode="messages"
             ):
-                # Lazily create & update the SAME status container when any tool runs
-                if isinstance(message_chunk, ToolMessage):
-                    tool_name = getattr(message_chunk, "name", "tool")
+
+                # -------------------------
+                # Detect AI tool-call chunks
+                # -------------------------
+
+                tool_chunks = getattr(
+                    message_chunk,
+                    "tool_call_chunks",
+                    []
+                )
+
+                for tool_chunk in tool_chunks:
+
+                    tool_name = tool_chunk.get("name")
+
+                    if tool_name:
+
+                        status_holder["tool_name"] = tool_name
+
+                        if status_holder["box"] is None:
+
+                            status_holder["box"] = st.status(
+                                f"🔧 Using `{tool_name}` ...",
+                                expanded=True
+                            )
+
+                        else:
+
+                            status_holder["box"].update(
+                                label=f"🔧 Using `{tool_name}` ...",
+                                state="running",
+                                expanded=True
+                            )
+
+
+                # -------------------------
+                # Detect tool result chunks
+                # -------------------------
+
+                if getattr(message_chunk, "type", None) == "tool":
+
+                    tool_name = getattr(
+                        message_chunk,
+                        "name",
+                        "tool"
+                    )
+
                     if status_holder["box"] is None:
+
                         status_holder["box"] = st.status(
-                            f"🔧 Using `{tool_name}` …", expanded=True
-                        )
-                    else:
-                        status_holder["box"].update(
-                            label=f"🔧 Using `{tool_name}` …",
-                            state="running",
-                            expanded=True,
+                            f"🔧 Using `{tool_name}` ...",
+                            expanded=True
                         )
 
-                # Stream ONLY assistant tokens
-                if isinstance(message_chunk, AIMessage):
-                    yield message_chunk.content
 
+                # -------------------------
+                # Stream assistant text only
+                # -------------------------
+
+                if getattr(message_chunk, "type", None) == "AI":
+
+                    content = message_chunk.content
+
+                    if isinstance(content, str) and content:
+                        yield content
+
+
+        # Start streaming
         ai_message = st.write_stream(ai_only_stream())
 
-        # Finalize only if a tool was actually used
+
+        # -------------------------
+        # Finalize tool status
+        # -------------------------
+
         if status_holder["box"] is not None:
+
             status_holder["box"].update(
-                label="✅ Tool finished", state="complete", expanded=False
+                label="✅ Tool finished",
+                state="complete",
+                expanded=False
             )
 
-    # Save assistant message
-    st.session_state["message_history"].append(
-        {"role": "assistant", "content": ai_message}
+
+    # ****************************************
+    # 8. Reload Conversation From Checkpoint
+    # ****************************************
+
+    st.session_state["message_history"] = load_conversation(
+        st.session_state["thread_id"]
     )
