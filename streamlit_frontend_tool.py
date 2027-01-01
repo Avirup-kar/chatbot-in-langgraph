@@ -29,33 +29,22 @@ def add_thread(thread_id):
 
 
 def reset_chat():
-
     thread_id = generate_thread_id()
-
     st.session_state["thread_id"] = thread_id
-
     add_thread(thread_id)
-
     st.session_state["message_history"] = []
-
     st.rerun()
 
 
 def get_thread_title(thread_id):
-
     messages = load_conversation(thread_id)
-
     title = "New Conversation"
-
     for message in messages:
-
         if isinstance(message, HumanMessage):
             title = message.content
             break
-
     if len(title) > 30:
         title = title[:30] + "..."
-
     return title
 
 
@@ -94,13 +83,11 @@ st.markdown(
 
     div[class*="st-key-thread_"] {
         width: 100% !important;
-    }
-
+    
     div[class*="st-key-thread_"] button {
         width: 100% !important;
         min-width: 100% !important;
-    }
-
+    
     </style>
     """,
     unsafe_allow_html=True
@@ -109,21 +96,16 @@ st.markdown(
 
 # Display conversations
 for thread_id in st.session_state["chat_threads"][::-1]:
-
     title = get_thread_title(thread_id)
-
     if st.sidebar.button(
         title,
         key=f"thread_{thread_id}",
         use_container_width=True
     ):
-
         st.session_state["thread_id"] = thread_id
-
         st.session_state["message_history"] = load_conversation(
             thread_id
         )
-
         st.rerun()
 
 
@@ -156,9 +138,7 @@ for message in messages:
     # -------------------------
     # User Message
     # -------------------------
-
     if isinstance(message, HumanMessage):
-
         with st.chat_message("user"):
             st.markdown(message.content)
 
@@ -166,38 +146,28 @@ for message in messages:
     # -------------------------
     # Assistant Message
     # -------------------------
-
     elif isinstance(message, AIMessage):
-
         # Reconstruct previous tool calls
-        if message.tool_calls:
-
+        if message.tool_calls:            
             for tool_call in message.tool_calls:
-
                 tool_name = tool_call["name"]
                 tool_id = tool_call["id"]
-
                 is_completed = tool_id in completed_tool_ids
-
+                
                 with st.chat_message("assistant"):
-
                     with st.status(
                         f"🔧 Using {tool_name}"
                         if not is_completed
                         else "✅ Tool finished",
-
                         state="complete" if is_completed else "running",
-
                         expanded=False
                     ):
-
                         if is_completed:
                             st.write("Tool execution completed.")
 
 
         # Display assistant response only
         if message.content:
-
             with st.chat_message("assistant"):
                 st.markdown(message.content)
 
@@ -205,7 +175,6 @@ for message in messages:
     # -------------------------
     # Tool Message
     # -------------------------
-
     elif isinstance(message, ToolMessage):
 
         # Don't display raw tool output / JSON.
@@ -218,13 +187,10 @@ for message in messages:
 
 user_input = st.chat_input("Type here")
 
-
 if user_input:
-
     # Display user message
     with st.chat_message("user"):
         st.markdown(user_input)
-
 
     # LangGraph configuration
     CONFIG = {
@@ -240,34 +206,26 @@ if user_input:
     # ****************************************
     # 7. Assistant Streaming + Tool Status
     # ****************************************
-
     with st.chat_message("assistant"):
-
         status_holder = {
             "box": None,
             "tool_name": None
         }
 
-
         def ai_only_stream():
-
             for message_chunk, metadata in chatbot.stream(
-
                 {
                     "messages": [
                         HumanMessage(content=user_input)
                     ]
                 },
-
                 config=CONFIG,
-
                 stream_mode="messages"
             ):
 
                 # -------------------------
                 # Detect AI tool-call chunks
                 # -------------------------
-
                 tool_chunks = getattr(
                     message_chunk,
                     "tool_call_chunks",
@@ -275,22 +233,16 @@ if user_input:
                 )
 
                 for tool_chunk in tool_chunks:
-
                     tool_name = tool_chunk.get("name")
-
                     if tool_name:
-
                         status_holder["tool_name"] = tool_name
-
                         if status_holder["box"] is None:
 
                             status_holder["box"] = st.status(
                                 f"🔧 Using {tool_name} ...",
                                 expanded=True
                             )
-
                         else:
-
                             status_holder["box"].update(
                                 label=f"🔧 Using {tool_name} ...",
                                 state="running",
@@ -301,9 +253,7 @@ if user_input:
                 # -------------------------
                 # Detect tool result chunks
                 # -------------------------
-
                 if getattr(message_chunk, "type", None) == "tool":
-
                     tool_name = getattr(
                         message_chunk,
                         "name",
@@ -321,7 +271,6 @@ if user_input:
                 # -------------------------
                 # Stream assistant text only
                 # -------------------------
-
                 if isinstance(message_chunk, AIMessage):
 
                     content = message_chunk.content
@@ -337,7 +286,6 @@ if user_input:
         # -------------------------
         # Finalize tool status
         # -------------------------
-
         if status_holder["box"] is not None:
 
             status_holder["box"].update(
