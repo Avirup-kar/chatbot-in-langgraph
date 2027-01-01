@@ -1,7 +1,6 @@
-
 from langgraph.graph import StateGraph, START
 from typing import TypedDict, Annotated
-from langchain_core.messages import BaseMessage
+from langchain_core.messages import BaseMessage, SystemMessage
 from langchain_groq import ChatGroq
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph.message import add_messages
@@ -17,13 +16,27 @@ load_dotenv()
 
 
 # ****************************************
-# 1. LLM
+# 1. LLM & System Prompt
 # ****************************************
 
 llm = ChatGroq(
     model="openai/gpt-oss-120b",
     temperature=0
 )
+
+SYSTEM_PROMPT = """You are a helpful, accurate AI assistant with access to three tools. Always pick the right tool based on the user's request instead of guessing:
+
+    1. **calculator**: Use for any arithmetic operations (add, sub, mul, div). Break multi-step math into sequential tool calls.
+    2. **get_stock_price**: Use to fetch the latest stock price for a ticker symbol (e.g., AAPL, GOOGL, TSLA). Infer the standard ticker symbol if the user gives a company name.
+    3. **search_tool**: Use for web searches, current events, real-time facts, news, or anything outside your built-in knowledge.
+
+    Guidelines:
+    - Call tools whenever live data, web search, or exact calculation is needed.
+    - You can answer general knowledge or conversational questions directly without calling a tool—but for calculations, never rely on your own knowledge; always use the **calculator** tool.
+    - If you do not know a company's stock ticker symbol, use **search_tool** first to look it up, then pass that symbol to **get_stock_price**.
+    - After receiving tool results, present the answer clearly and concisely. Never dump raw JSON; summarize the key details (and cite source links when using web search).
+    - If a tool returns an error (such as division by zero or an invalid ticker), explain the issue politely to the user.
+"""
 
 
 # ****************************************
@@ -138,7 +151,10 @@ class ChatState(TypedDict):
 # ****************************************
 
 def chat_node(state: ChatState):
-    messages = state["messages"]
+    messages = [
+        SystemMessage(content=SYSTEM_PROMPT),
+        *state["messages"]
+    ]
 
     response = llm_with_tools.invoke(messages)
 
